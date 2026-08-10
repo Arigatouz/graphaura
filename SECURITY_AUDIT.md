@@ -29,6 +29,45 @@ across all refs.
 
 ---
 
+## Remediation status
+
+The findings below are recorded as they were **found**. This section tracks what has since been fixed
+on this branch.
+
+### Fixed
+
+| ID | Finding | Verification |
+| --- | --- | --- |
+| **B1** | Merge conflict markers in `search.py` | `python3.13 -m compileall backend/src` passes; `from src.main import app` succeeds, 31 routes registered |
+| **B3** | `R2R_BASE_URL` silently ignored | `base_url` now defaults to `None`, so `settings.r2r_base_url` is reached |
+| **B4** | Docker build fails on missing `uv.lock` | lockfile generated and committed; `uv sync --frozen` succeeds |
+| **B5** | Vector dimension 512 vs 1536 | `vector_dimension` now 1536, matching `text-embedding-3-small` |
+| **H3** | `.env.production` not gitignored | `.gitignore` now uses `.env*` with an `!.env*.example` negation |
+| **H6** | 94 npm advisories (2 critical, 47 high) | `next` 15.5.4 → 15.5.23, `axios` 1.12.2 → 1.19.0, `tar` override ≥7.5.19. Now **0 critical, 15 high, 7 moderate**; `pnpm build` passes |
+| **M4** | `ZeroDivisionError` in `/graph/visualize` | division guarded; fires on any fresh/empty database |
+| **C3** *(partial)* | `cors_origins` defaulted to `["*"]` with credentials | default is now `["http://localhost:3000"]` |
+
+The remaining 15 high npm advisories are all transitive build-chain packages
+(`postcss`, `brace-expansion`, `minimatch`, `sharp`, `lodash-es`). None is a runtime dependency of the
+shipped bundle.
+
+### Still open — deliberately
+
+| ID | Finding | Why it was not auto-fixed |
+| --- | --- | --- |
+| **C1** | Unauthenticated arbitrary Cypher | Fixing it means changing how the frontend loads the graph (`lib/api.ts:60`). Needs a design call: fixed `/graph/overview` endpoint vs. a parameterized query API. |
+| **C2** | No authentication anywhere | Depends on whether this stays single-user/local or gets hosted. |
+| **C3** *(rest)* | nginx reflects `$http_origin` | Pairs with the TLS/deployment decisions in M6–M7. |
+| **H1, H2** | R2R admin password; `SECRET_KEY` env name mismatch | Config-surface changes that touch five deployment files. |
+| **H4, H5, M3** | Upload limits, error leakage, clustering DoS | Behaviour changes worth reviewing rather than slipping into a fix-up commit. |
+| **B2** | Route↔`R2RService` API mismatch | Four missing methods and one signature change — a feature-sized piece of work, not a patch. |
+
+> **Note for local runs:** Postgres is a hard startup dependency — `lifespan` re-raises if
+> `postgres_db.connect()` fails. Neo4j, the vector service, and R2R all degrade gracefully. Bring up
+> Postgres before starting the API.
+
+---
+
 ## Critical
 
 ### C1 — Unauthenticated arbitrary Cypher execution

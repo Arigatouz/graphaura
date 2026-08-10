@@ -1,8 +1,10 @@
-.env
-.venv
+# Environment files — never commit real secrets.
+# deploy.sh expects .env.production at the repo root; it holds Postgres,
+# Neo4j, and Anthropic credentials, so it must stay untracked.
+.env*
+!.env*.example
 
-# uv
-uv.lock
+.venv
 
 */__pycache__
 *.pyc

@@ -388,9 +388,14 @@ async def get_graph_visualization(
         entity_ids = [e["id"] for e in entities]
         relationships = []
 
-        for entity_id in entity_ids[:config.max_nodes]:
-            rels = await neo4j_service.get_entity_relationships(entity_id)
-            relationships.extend(rels[:config.max_edges // len(entity_ids)])
+        # Guard the division: entity_ids is empty on a fresh database or when
+        # the filter matches nothing, which would otherwise raise ZeroDivisionError.
+        if entity_ids:
+            edges_per_entity = max(1, config.max_edges // len(entity_ids))
+
+            for entity_id in entity_ids[:config.max_nodes]:
+                rels = await neo4j_service.get_entity_relationships(entity_id)
+                relationships.extend(rels[:edges_per_entity])
 
         nodes = [
             {
