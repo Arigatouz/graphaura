@@ -46,8 +46,10 @@ class R2RService:
     SUPPORTED_FORMATS = {"pdf", "docx", "txt", "html", "md", "csv", "json"}
     ENTITY_TYPES = ["Person", "Event", "Location"]
 
-    def __init__(self, base_url: str = "http://localhost:7272"):
+    def __init__(self, base_url: str | None = None):
         """Initialize R2R service client."""
+        # Must default to None: a non-empty default here is always truthy and
+        # would silently shadow R2R_BASE_URL (e.g. http://r2r:7272 in Docker).
         self.base_url = base_url or settings.r2r_base_url
         self.client = R2RClient(self.base_url)
         self._httpx = httpx.AsyncClient(

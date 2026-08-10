@@ -19,7 +19,13 @@ class Settings(BaseSettings):
     environment: str = Field(default="development", description="Environment (development, staging, production)")
 
     api_v1_prefix: str = "/api/v1"
-    cors_origins: list[str] = Field(default=["*"], description="CORS allowed origins")
+    # Never default to ["*"]: combined with allow_credentials=True in main.py
+    # that lets any site drive this API on a visitor's behalf. Set CORS_ORIGINS
+    # explicitly for anything beyond local development.
+    cors_origins: list[str] = Field(
+        default=["http://localhost:3000"],
+        description="CORS allowed origins"
+    )
 
     host: str = Field(default="0.0.0.0", description="Server host")
     port: int = Field(default=8000, description="Server port")
@@ -60,7 +66,9 @@ class Settings(BaseSettings):
             return f"redis://:{self.redis_password}@{self.redis_host}:{self.redis_port}/{self.redis_db}"
         return f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
 
-    vector_dimension: int = Field(default=512, description="Vector embedding dimension")
+    # Must match the embedding model in r2r-config/config.yaml.
+    # text-embedding-3-small produces 1536 dimensions.
+    vector_dimension: int = Field(default=1536, description="Vector embedding dimension")
     similarity_threshold: float = Field(default=0.7, description="Similarity threshold for vector search")
     max_search_results: int = Field(default=50, description="Maximum number of search results")
     max_graph_depth: int = Field(default=3, description="Maximum depth for graph traversal")
